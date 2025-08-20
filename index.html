@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>MoneTag Earning Bot</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
+    
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+
+    <style>
+        /* === CSS কোড শুরু === */
+        :root {
+            --bg-color: #1a1a1a;
+            --card-color: #2c2c2c;
+            --text-color: #ffffff;
+            --primary-color: #4caf50;
+            --primary-hover-color: #45a049;
+            --secondary-btn-color: #555;
+        }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 15px;
+            box-sizing: border-box;
+            -webkit-font-smoothing: antialiased;
+            overscroll-behavior: none; /* iOS bounce effect বন্ধ করতে */
+        }
+
+        .container {
+            width: 100%;
+            max-width: 400px;
+        }
+
+        .card {
+            background-color: var(--card-color);
+            border-radius: 20px;
+            padding: 25px;
+            text-align: center;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        h1 {
+            color: var(--primary-color);
+            font-size: 22px;
+            margin: 0 0 5px 0;
+        }
+
+        .developer {
+            background-color: var(--primary-color);
+            color: #fff;
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 12px;
+            margin-bottom: 20px;
+        }
+
+        .stats {
+            margin-bottom: 20px;
+        }
+
+        .stats p {
+            margin: 8px 0;
+            font-size: 16px;
+            text-align: left;
+            display: flex;
+            justify-content: space-between;
+        }
+        
+        .stats p strong {
+            color: #ccc;
+        }
+
+        .progress-circle {
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            margin: 25px auto;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: conic-gradient(var(--primary-color) 0deg, #555 0deg);
+            position: relative;
+            transition: background 0.5s;
+        }
+
+        .progress-inner {
+            width: 100px;
+            height: 100px;
+            background-color: var(--card-color);
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .progress-percentage {
+            font-size: 24px;
+            font-weight: 600;
+        }
+
+        .action-btn {
+            width: 100%;
+            padding: 15px;
+            border: none;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            margin-top: 10px;
+            transition: background-color 0.3s, transform 0.2s;
+            -webkit-tap-highlight-color: transparent; /* মোবাইলে ক্লিকের সময় ফ্ল্যাশ বন্ধ করতে */
+        }
+
+        .action-btn:active {
+            transform: scale(0.98);
+        }
+
+        #watch-ad-btn {
+            background-color: var(--primary-color);
+            color: white;
+        }
+
+        #watch-ad-btn:hover {
+            background-color: var(--primary-hover-color);
+        }
+
+        #withdraw-btn {
+            background-color: var(--secondary-btn-color);
+            color: white;
+        }
+        /* === CSS কোড শেষ === */
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="card">
+            <h1>MoneTag Earning Bot</h1>
+            <p class="developer">Developer by A M IMRAN</p>
+            
+            <div class="stats">
+                <p><strong>Welcome:</strong> <span id="user-name">Loading...</span></p>
+                <p><strong>Watched Ads:</strong> <span id="watched-ads">0</span></p>
+                <p><strong>Earned Points:</strong> <span id="earned-points">0</span></p>
+            </div>
+
+            <div class="progress-circle" id="progress-circle">
+                <div class="progress-inner">
+                    <span class="progress-percentage" id="progress-percentage">0%</span>
+                </div>
+            </div>
+
+            <button id="watch-ad-btn" class="action-btn">Watch Ad</button>
+            <button id="withdraw-btn" class="action-btn">Withdraw Points</button>
+        </div>
+    </div>
+
+    <script>
+    // === JavaScript কোড শুরু ===
+    document.addEventListener('DOMContentLoaded', () => {
+        let tg;
+        try {
+            // আসল টেলিগ্রাম এনভায়রনমেন্ট
+            tg = window.Telegram.WebApp;
+            tg.ready();
+            tg.expand(); // Mini App কে পুরো স্ক্রিনে দেখানোর জন্য
+        } catch (e) {
+            // ব্রাউজারে টেস্টিং এর জন্য সিমুলেশন
+            console.warn("Telegram WebApp is not available. Running in simulation mode.");
+            tg = {
+                initDataUnsafe: { user: { first_name: 'Local User', id: '12345' } },
+                ready: () => {},
+                expand: () => {},
+                showAlert: (message) => alert(message),
+                showAd: (callback) => {
+                    // বিজ্ঞাপন দেখার সিমুলেশন
+                    if (confirm("Simulate successful ad watch? (Press OK for Yes, Cancel for No)")) {
+                        callback({ success: true });
+                    } else {
+                        callback({ success: false });
+                    }
+                }
+            };
+        }
+
+        // DOM এলিমেন্টগুলো সিলেক্ট করা
+        const userNameEl = document.getElementById('user-name');
+        const watchedAdsEl = document.getElementById('watched-ads');
+        const earnedPointsEl = document.getElementById('earned-points');
+        const watchAdBtn = document.getElementById('watch-ad-btn');
+        const withdrawBtn = document.getElementById('withdraw-btn');
+        const progressCircle = document.getElementById('progress-circle');
+        const progressPercentage = document.getElementById('progress-percentage');
+
+        // প্রাথমিক ইউজার ডেটা (বাস্তব ক্ষেত্রে সার্ভার থেকে আসবে)
+        let userData = {
+            watched_ads: 0,
+            earned_points: 0,
+            withdraw_goal: 500 // উদাহরণ: ৫০০ পয়েন্ট হলে ১০০% হবে
+        };
+
+        // UI আপডেট করার ফাংশন
+        function updateUI() {
+            userNameEl.textContent = tg.initDataUnsafe.user ? tg.initDataUnsafe.user.first_name : "Guest";
+            watchedAdsEl.textContent = userData.watched_ads;
+            earnedPointsEl.textContent = userData.earned_points;
+            
+            // ప్రోగ్రెస్ బార్ అప్డేట్
+            const progress = Math.min((userData.earned_points / userData.withdraw_goal) * 100, 100);
+            progressCircle.style.background = `conic-gradient(var(--primary-color) ${progress * 3.6}deg, #555 0deg)`;
+            progressPercentage.textContent = `${Math.floor(progress)}%`;
+        }
+
+        // বিজ্ঞাপন দেখার বাটনে ক্লিক করলে
+        watchAdBtn.addEventListener('click', () => {
+            watchAdBtn.disabled = true; // ডাবল ক্লিক এড়াতে
+            watchAdBtn.textContent = 'Loading Ad...';
+
+            tg.showAd(function(result) {
+                if (result.success) {
+                    // বিজ্ঞাপন সফল হলে পয়েন্ট যোগ হবে
+                    const pointsEarned = 10;
+                    userData.earned_points += pointsEarned;
+                    userData.watched_ads += 1;
+                    
+                    // সার্ভারে এই ডেটা পাঠানোর কোড এখানে লিখতে হবে
+                    // fetch('/add-points', { ... });
+
+                    tg.showAlert(`Congratulations! You earned ${pointsEarned} points.`);
+                    updateUI();
+                } else {
+                    // বিজ্ঞাপন সফল না হলে
+                    tg.showAlert('Ad was not watched completely. No points awarded.');
+                }
+                
+                watchAdBtn.disabled = false;
+                watchAdBtn.textContent = 'Watch Ad';
+            });
+        });
+        
+        // টাকা তোলার বাটনে ক্লিক করলে
+        withdrawBtn.addEventListener('click', () => {
+            if (userData.earned_points >= userData.withdraw_goal) {
+                 tg.showAlert(`Withdrawal request for ${userData.earned_points} points has been sent.`);
+                 // এখানে সার্ভারে উইথড্র রিকোয়েস্ট পাঠানোর কোড লিখতে হবে
+            } else {
+                 tg.showAlert(`You need at least ${userData.withdraw_goal} points to withdraw.`);
+            }
+        });
+
+        // অ্যাপ লোড হওয়ার সাথে সাথে UI আপডেট করা
+        updateUI();
+    });
+    // === JavaScript কোড শেষ ===
+    </script>
+</body>
+</html>
